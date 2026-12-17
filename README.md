@@ -82,13 +82,13 @@ brl(1234.5) // "R$ 1.234,50"
 ## Como rodar localmente
 
 1. Baixe ou clone o repositório.
-2. Abra o arquivo `intex.html` no navegador.
+2. Abra o arquivo `index.html` no navegador.
 
 É preciso conexão com a internet para carregar o Chart.js e as fontes.
 
 ## Como publicar no GitHub Pages
 
-1. Envie o arquivo para o repositório com o nome `intex.html`.
+1. Envie o arquivo para o repositório com o nome `index.html`.
 2. Vá em **Settings → Pages**.
 3. Em **Branch**, escolha `main` e a pasta `/ (root)`, e clique em **Save**.
 4. Aguarde alguns minutos e acesse o endereço indicado pelo GitHub.
