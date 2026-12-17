@@ -2,11 +2,8 @@
 
 Dashboard web para acompanhar **receitas e despesas** em um só lugar, com gráficos, filtros combinados e cadastro de lançamentos. É um único arquivo HTML, sem instalação, sem build e sem servidor.
 
-<<<<<<< HEAD
+
 **Demo:** https://mateusdepontes.github.io/dashboard-financeiro/
-=======
-**Demo:** `https://SEU-USUARIO.github.io/dashboard-financeiro/` *(troque pelo seu endereço depois de ativar o GitHub Pages)*
->>>>>>> a80417b (Adiciona salvamento, CSV e edição)
 
 ## O que ele faz
 
