@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dashboard financeiro</title>
+<meta name="claude:search" content="Dashboard financeiro em português com receitas e despesas. Mostra saldo, gráficos de evolução mensal e despesas por categoria, filtros por período, tipo e categoria, e permite adicionar lançamentos. Parecido com um app de controle financeiro pessoal ou de pequena empresa.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f3f5f2;--surf:#fff;--ink:#16231d;--mut:#66756d;--line:#dde3de;--rec:#1f8a5b;--des:#c8553d;--acc:#1d4e5f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101815;--surf:#18231e;--ink:#e8efea;--mut:#93a59b;--line:#2a3a33;--rec:#4cc790;--des:#ef8a70;--acc:#7cc0d6}}
+:root[data-theme="dark"]{--bg:#101815;--surf:#18231e;--ink:#e8efea;--mut:#93a59b;--line:#2a3a33;--rec:#4cc790;--des:#ef8a70;--acc:#7cc0d6}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1,h2{font-family:'Bricolage Grotesque',Figtree,sans-serif;margin:0}
+h1{font-size:26px}h2{font-size:16px;margin-bottom:10px}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+header p{margin:2px 0 0;color:var(--mut)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+select,input,button{font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:7px 9px}
+button{cursor:pointer;background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi span{color:var(--mut);font-size:13px}
+.kpi b{display:block;font:700 28px 'Bricolage Grotesque',sans-serif;margin-top:2px}
+.kpi.r{border-left:4px solid var(--rec)}.kpi.d{border-left:4px solid var(--des)}.kpi.s{border-left:4px solid var(--acc)}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.chart{position:relative;height:260px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:500}
+td.v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.rec{color:var(--rec)}.des{color:var(--des)}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
+.x{background:none;color:var(--mut);border:0;padding:2px 6px}
+.empty{color:var(--mut);padding:14px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Painel financeiro</h1><p id="sub">Receitas e despesas</p></div>
+</header>
+
+<section class="filters" aria-label="Filtros">
+  <label>Período<select id="fPer"></select></label>
+  <label>Tipo<select id="fTipo"><option value="">Todos</option><option value="receita">Receitas</option><option value="despesa">Despesas</option></select></label>
+  <label>Categoria<select id="fCat"></select></label>
+  <label>Buscar<input id="fBusca" placeholder="Descrição"></label>
+</section>
+
+<section class="kpis">
+  <div class="kpi r"><span>Receitas</span><b id="kR"></b></div>
+  <div class="kpi d"><span>Despesas</span><b id="kD"></b></div>
+  <div class="kpi s"><span>Saldo</span><b id="kS"></b></div>
+</section>
+
+<section class="grid">
+  <div class="card"><h2>Receitas e despesas por mês</h2><div class="chart"><canvas id="c1" role="img" aria-label="Gráfico de barras de receitas e despesas por mês"></canvas></div></div>
+  <div class="card"><h2>Despesas por categoria</h2><div class="chart"><canvas id="c2" role="img" aria-label="Gráfico de rosca de despesas por categoria"></canvas></div></div>
+</section>
+
+<section class="card" style="margin-bottom:12px">
+  <h2>Novo lançamento</h2>
+  <form id="form">
+    <label>Data<input type="date" id="nData" required></label>
+    <label>Descrição<input id="nDesc" required></label>
+    <label>Categoria<select id="nCat"></select></label>
+    <label>Tipo<select id="nTipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
+    <label>Valor (R$)<input type="number" id="nVal" min="0.01" step="0.01" required></label>
+    <button type="submit">Adicionar</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Lançamentos</h2>
+  <div class="scroll"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div id="vazio" class="empty" hidden>Nenhum lançamento com esses filtros. Ajuste os filtros ou adicione um lançamento.</div>
+</section>
+</main>
+
+<script>
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const CATS=['Salário','Freelance','Investimentos','Moradia','Alimentação','Transporte','Lazer','Saúde','Educação'];
+let id=0;const T=(data,desc,cat,tipo,valor)=>({id:++id,data,desc,cat,tipo,valor});
+let dados=[
+T('2026-07-05','Salário','Salário','receita',6200),T('2026-07-08','Aluguel','Moradia','despesa',1800),T('2026-07-12','Mercado','Alimentação','despesa',720),
+T('2026-08-05','Salário','Salário','receita',6200),T('2026-08-10','Projeto de site','Freelance','receita',1500),T('2026-08-08','Aluguel','Moradia','despesa',1800),T('2026-08-15','Cinema e jantar','Lazer','despesa',260),T('2026-08-20','Mercado','Alimentação','despesa',690),
+T('2026-09-05','Salário','Salário','receita',6200),T('2026-09-08','Aluguel','Moradia','despesa',1800),T('2026-09-14','Consulta médica','Saúde','despesa',350),T('2026-09-22','Combustível','Transporte','despesa',310),
+T('2026-10-05','Salário','Salário','receita',6200),T('2026-10-06','Dividendos','Investimentos','receita',420),T('2026-10-08','Aluguel','Moradia','despesa',1800),T('2026-10-18','Curso online','Educação','despesa',480),T('2026-10-25','Mercado','Alimentação','despesa',810),
+T('2026-11-05','Salário','Salário','receita',6200),T('2026-11-12','Projeto de logo','Freelance','receita',900),T('2026-11-08','Aluguel','Moradia','despesa',1800),T('2026-11-16','Transporte por app','Transporte','despesa',240),T('2026-11-28','Mercado','Alimentação','despesa',760),
+T('2026-12-05','Salário','Salário','receita',6200),T('2026-12-08','Aluguel','Moradia','despesa',1800),T('2026-12-10','Presentes','Lazer','despesa',540),T('2026-12-14','Mercado','Alimentação','despesa',650)
+];
+const $=s=>document.getElementById(s);
+const meses=()=>[...new Set(dados.map(d=>d.data.slice(0,7)))].sort();
+const lbl=m=>MESES[+m.slice(5)-1]+'/'+m.slice(2,4);
+
+function opts(){
+  const p=$('fPer').value;
+  $('fPer').innerHTML='<option value="">Todo o período</option>'+meses().map(m=>`<option value="${m}">${lbl(m)}</option>`).join('');
+  $('fPer').value=p;
+  const c=$('fCat').value;
+  $('fCat').innerHTML='<option value="">Todas</option>'+CATS.map(x=>`<option>${x}</option>`).join('');
+  $('fCat').value=c;
+}
+$('nCat').innerHTML=CATS.map(x=>`<option>${x}</option>`).join('');
+$('nData').value=new Date().toISOString().slice(0,10);
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let ch1,ch2;
+const PAL=['#1d4e5f','#c8553d','#e0a526','#6a8f3c','#8a5fa8','#3b8ea5','#b5651d','#5c6b73','#d17ba0'];
+
+function filtrar(){
+  const per=$('fPer').value,tipo=$('fTipo').value,cat=$('fCat').value,q=$('fBusca').value.toLowerCase();
+  return dados.filter(d=>(!per||d.data.startsWith(per))&&(!tipo||d.tipo===tipo)&&(!cat||d.cat===cat)&&(!q||d.desc.toLowerCase().includes(q)));
+}
+function render(){
+  const f=filtrar().sort((a,b)=>b.data.localeCompare(a.data));
+  const R=f.filter(d=>d.tipo==='receita').reduce((s,d)=>s+d.valor,0);
+  const D=f.filter(d=>d.tipo==='despesa').reduce((s,d)=>s+d.valor,0);
+  $('kR').textContent=brl(R);$('kD').textContent=brl(D);
+  $('kS').textContent=brl(R-D);$('kS').className=R-D<0?'des':'';
+  $('sub').textContent=f.length+' lançamentos no filtro atual';
+
+  const ms=[...new Set(f.map(d=>d.data.slice(0,7)))].sort();
+  const sum=(m,t)=>f.filter(d=>d.data.startsWith(m)&&d.tipo===t).reduce((s,d)=>s+d.valor,0);
+  const txt=css('--mut'),grid=css('--line');
+  Chart.defaults.color=txt;Chart.defaults.font.family='Figtree,system-ui,sans-serif';
+  ch1&&ch1.destroy();ch2&&ch2.destroy();
+  ch1=new Chart($('c1'),{type:'bar',data:{labels:ms.map(lbl),datasets:[
+    {label:'Receitas',data:ms.map(m=>sum(m,'receita')),backgroundColor:css('--rec'),borderRadius:3},
+    {label:'Despesas',data:ms.map(m=>sum(m,'despesa')),backgroundColor:css('--des'),borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{y:{grid:{color:grid},ticks:{callback:v=>'R$ '+v}},x:{grid:{display:false}}},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.parsed.y)}}}}});
+  const cats=CATS.filter(c=>f.some(d=>d.cat===c&&d.tipo==='despesa'));
+  ch2=new Chart($('c2'),{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>f.filter(d=>d.cat===c&&d.tipo==='despesa').reduce((s,d)=>s+d.valor,0)),backgroundColor:cats.map(c=>PAL[CATS.indexOf(c)]),borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:10}},tooltip:{callbacks:{label:c=>c.label+': '+brl(c.parsed)}}}}});
+
+  $('tb').innerHTML=f.map(d=>`<tr><td>${d.data.split('-').reverse().join('/')}</td><td>${esc(d.desc)}</td><td>${d.cat}</td><td class="v ${d.tipo==='receita'?'rec':'des'}">${d.tipo==='receita'?'+':'−'} ${brl(d.valor)}</td><td><button class="x" data-id="${d.id}" aria-label="Excluir ${esc(d.desc)}">Excluir</button></td></tr>`).join('');
+  $('vazio').hidden=f.length>0;
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+['fPer','fTipo','fCat'].forEach(i=>$(i).addEventListener('change',render));
+$('fBusca').addEventListener('input',render);
+$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){dados=dados.filter(d=>d.id!=b.dataset.id);opts();render();}});
+$('form').addEventListener('submit',e=>{e.preventDefault();
+  dados.push(T($('nData').value,$('nDesc').value.trim(),$('nCat').value,$('nTipo').value,parseFloat($('nVal').value)));
+  $('nDesc').value='';$('nVal').value='';opts();render();});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+opts();render();
+</script>
+</body>
+</html>
