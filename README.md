@@ -2,7 +2,11 @@
 
 Dashboard web para acompanhar **receitas e despesas** em um só lugar, com gráficos, filtros combinados e cadastro de lançamentos. É um único arquivo HTML, sem instalação, sem build e sem servidor.
 
+<<<<<<< HEAD
 **Demo:** https://mateusdepontes.github.io/dashboard-financeiro/
+=======
+**Demo:** `https://SEU-USUARIO.github.io/dashboard-financeiro/` *(troque pelo seu endereço depois de ativar o GitHub Pages)*
+>>>>>>> a80417b (Adiciona salvamento, CSV e edição)
 
 ## O que ele faz
 
@@ -10,7 +14,9 @@ Dashboard web para acompanhar **receitas e despesas** em um só lugar, com gráf
 - **Gráfico de barras:** receitas e despesas lado a lado, mês a mês.
 - **Gráfico de rosca:** distribuição das despesas por categoria.
 - **Filtros combinados:** período (mês), tipo (receita ou despesa), categoria e busca por texto na descrição. Todos funcionam juntos e atualizam resumo, gráficos e tabela ao mesmo tempo.
-- **Lançamentos:** formulário para adicionar novos registros e botão para excluir.
+- **Lançamentos:** adicionar, **editar** e excluir registros.
+- **Salvamento automático:** os dados ficam guardados no navegador (`localStorage`) e continuam ali ao recarregar a página.
+- **CSV:** exportar os lançamentos para um arquivo e importar de volta (ou de uma planilha).
 - **Tema claro e escuro:** acompanha a configuração do dispositivo.
 
 ## Tecnologias utilizadas
@@ -23,6 +29,7 @@ Dashboard web para acompanhar **receitas e despesas** em um só lugar, com gráf
 | **[Chart.js](https://www.chartjs.org/) 4.4.1** | Gráficos de barras e de rosca |
 | **Google Fonts** | Bricolage Grotesque (títulos e números) e Figtree (texto) |
 | **API `Intl` / `toLocaleString`** | Formatação de valores em reais (R$) no padrão brasileiro |
+| **`localStorage`, `Blob` e `FileReader`** | Salvar os dados no navegador e exportar/importar arquivos CSV |
 
 Não há Node, npm, bundler nem dependências para instalar. Chart.js e as fontes são carregados por CDN.
 
@@ -77,7 +84,20 @@ brl(1234.5) // "R$ 1.234,50"
 - **Injeção de HTML pela descrição.** O texto digitado nos lançamentos passa por escape antes de ser exibido na tabela.
 - **Acessibilidade básica.** Os gráficos têm descrição textual (`aria-label`), os botões de excluir informam qual lançamento removem e o foco do teclado é visível.
 - **Valores no formato errado.** Todos os valores usam o padrão brasileiro (`R$ 1.234,56`) e datas em `dd/mm/aaaa`.
+- **Dados perdidos ao recarregar.** Os lançamentos são gravados no `localStorage` a cada alteração e validados ao carregar, para que dados corrompidos não quebrem a página.
+- **Dados presos na página.** A exportação e a importação em CSV (separador `;`, vírgula decimal, compatível com Excel em português) permitem fazer cópias e trazer dados de planilhas. Linhas inválidas são ignoradas e contadas na mensagem de status.
+- **Erros de digitação.** É possível editar qualquer lançamento sem apagar e refazer.
 - **Publicação simples.** Por ser um único arquivo estático, o projeto roda em qualquer hospedagem, incluindo o GitHub Pages, sem configuração extra.
+
+## Formato do CSV
+
+Primeira linha com o cabeçalho; separador `;` (ou `,`); data em `aaaa-mm-dd` ou `dd/mm/aaaa`; tipo `receita` ou `despesa`. Categorias desconhecidas viram "Outros".
+
+```csv
+data;descricao;categoria;tipo;valor
+2026-12-05;Salário;Salário;receita;6200,00
+2026-12-08;Aluguel;Moradia;despesa;1800,00
+```
 
 ## Como rodar localmente
 
@@ -95,14 +115,13 @@ brl(1234.5) // "R$ 1.234,50"
 
 ## Limitações conhecidas
 
-- Os lançamentos ficam apenas na memória da página: **ao recarregar, os dados voltam ao exemplo inicial**.
+- Os lançamentos ficam salvos **no navegador**: cada navegador e dispositivo tem os seus dados, e eles somem se você limpar os dados do site. Exporte um CSV para ter uma cópia.
 - Os dados iniciais são fictícios (jul a dez/2026), só para demonstração.
 - Não há login, sincronização entre dispositivos nem importação de extratos bancários.
 - Em repositório público, o código é visível a todos. Não coloque dados financeiros reais no arquivo.
 
 ## Próximos passos possíveis
 
-- Salvar os lançamentos no navegador (`localStorage`).
-- Exportar e importar dados em CSV.
-- Editar lançamentos existentes.
 - Metas e orçamento por categoria.
+- Categorias personalizadas.
+- Filtro por intervalo de datas.

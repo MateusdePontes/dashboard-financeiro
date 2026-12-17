@@ -43,6 +43,10 @@ td.v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end}
 .x{background:none;color:var(--mut);border:0;padding:2px 6px}
 .empty{color:var(--mut);padding:14px 0}
+.sec{background:var(--surf);color:var(--ink);border-color:var(--line);font-weight:500}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bar h2{margin:0 auto 0 0}
+#status{color:var(--mut);font-size:13px;margin:8px 0}
 </style>
 </head>
 <body>
@@ -70,19 +74,19 @@ form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1
 </section>
 
 <section class="card" style="margin-bottom:12px">
-  <h2>Novo lançamento</h2>
+  <h2 id="fTitulo">Novo lançamento</h2>
   <form id="form">
     <label>Data<input type="date" id="nData" required></label>
     <label>Descrição<input id="nDesc" required></label>
     <label>Categoria<select id="nCat"></select></label>
     <label>Tipo<select id="nTipo"><option value="despesa">Despesa</option><option value="receita">Receita</option></select></label>
     <label>Valor (R$)<input type="number" id="nVal" min="0.01" step="0.01" required></label>
-    <button type="submit">Adicionar</button>
+    <button type="submit" id="bSalvar">Adicionar</button><button type="button" id="bCancel" class="sec" hidden>Cancelar edição</button>
   </form>
 </section>
 
 <section class="card">
-  <h2>Lançamentos</h2>
+  <div class="bar"><h2>Lançamentos</h2><button type="button" id="bExp" class="sec">Exportar CSV</button><button type="button" id="bImp" class="sec">Importar CSV</button><button type="button" id="bLimpar" class="sec">Apagar tudo</button><input type="file" id="arq" accept=".csv,text/csv" hidden></div><p id="status" role="status"></p>
   <div class="scroll"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
   <div id="vazio" class="empty" hidden>Nenhum lançamento com esses filtros. Ajuste os filtros ou adicione um lançamento.</div>
 </section>
@@ -91,7 +95,7 @@ form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1
 <script>
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const CATS=['Salário','Freelance','Investimentos','Moradia','Alimentação','Transporte','Lazer','Saúde','Educação'];
+const CATS=['Salário','Freelance','Investimentos','Moradia','Alimentação','Transporte','Lazer','Saúde','Educação','Outros'];
 let id=0;const T=(data,desc,cat,tipo,valor)=>({id:++id,data,desc,cat,tipo,valor});
 let dados=[
 T('2026-07-05','Salário','Salário','receita',6200),T('2026-07-08','Aluguel','Moradia','despesa',1800),T('2026-07-12','Mercado','Alimentação','despesa',720),
@@ -102,6 +106,13 @@ T('2026-11-05','Salário','Salário','receita',6200),T('2026-11-12','Projeto de 
 T('2026-12-05','Salário','Salário','receita',6200),T('2026-12-08','Aluguel','Moradia','despesa',1800),T('2026-12-10','Presentes','Lazer','despesa',540),T('2026-12-14','Mercado','Alimentação','despesa',650)
 ];
 const $=s=>document.getElementById(s);
+const hoje=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const KEY='painel-financeiro-v1';
+const valido=d=>d&&typeof d.id==='number'&&/^\d{4}-\d{2}-\d{2}$/.test(d.data)&&typeof d.desc==='string'&&d.desc&&(d.tipo==='receita'||d.tipo==='despesa')&&typeof d.valor==='number'&&d.valor>0;
+function msg(t){$('status').textContent=t}
+function salvar(){try{localStorage.setItem(KEY,JSON.stringify(dados))}catch(e){msg('Não foi possível salvar no navegador.')}}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))dados=s.filter(valido).map(d=>({...d,cat:CATS.includes(d.cat)?d.cat:'Outros'}))}catch(e){}
+id=dados.reduce((m,d)=>Math.max(m,d.id),0);
 const meses=()=>[...new Set(dados.map(d=>d.data.slice(0,7)))].sort();
 const lbl=m=>MESES[+m.slice(5)-1]+'/'+m.slice(2,4);
 
@@ -114,11 +125,11 @@ function opts(){
   $('fCat').value=c;
 }
 $('nCat').innerHTML=CATS.map(x=>`<option>${x}</option>`).join('');
-$('nData').value=new Date().toISOString().slice(0,10);
+$('nData').value=hoje();
 
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 let ch1,ch2;
-const PAL=['#1d4e5f','#c8553d','#e0a526','#6a8f3c','#8a5fa8','#3b8ea5','#b5651d','#5c6b73','#d17ba0'];
+const PAL=['#1d4e5f','#c8553d','#e0a526','#6a8f3c','#8a5fa8','#3b8ea5','#b5651d','#5c6b73','#d17ba0','#8d99a0'];
 
 function filtrar(){
   const per=$('fPer').value,tipo=$('fTipo').value,cat=$('fCat').value,q=$('fBusca').value.toLowerCase();
@@ -145,17 +156,70 @@ function render(){
   ch2=new Chart($('c2'),{type:'doughnut',data:{labels:cats,datasets:[{data:cats.map(c=>f.filter(d=>d.cat===c&&d.tipo==='despesa').reduce((s,d)=>s+d.valor,0)),backgroundColor:cats.map(c=>PAL[CATS.indexOf(c)]),borderWidth:0}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:10}},tooltip:{callbacks:{label:c=>c.label+': '+brl(c.parsed)}}}}});
 
-  $('tb').innerHTML=f.map(d=>`<tr><td>${d.data.split('-').reverse().join('/')}</td><td>${esc(d.desc)}</td><td>${d.cat}</td><td class="v ${d.tipo==='receita'?'rec':'des'}">${d.tipo==='receita'?'+':'−'} ${brl(d.valor)}</td><td><button class="x" data-id="${d.id}" aria-label="Excluir ${esc(d.desc)}">Excluir</button></td></tr>`).join('');
+  $('tb').innerHTML=f.map(d=>`<tr><td>${d.data.split('-').reverse().join('/')}</td><td>${esc(d.desc)}</td><td>${d.cat}</td><td class="v ${d.tipo==='receita'?'rec':'des'}">${d.tipo==='receita'?'+':'−'} ${brl(d.valor)}</td><td><button class="x" data-edit="${d.id}" aria-label="Editar ${esc(d.desc)}">Editar</button><button class="x" data-del="${d.id}" aria-label="Excluir ${esc(d.desc)}">Excluir</button></td></tr>`).join('');
   $('vazio').hidden=f.length>0;
 }
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 ['fPer','fTipo','fCat'].forEach(i=>$(i).addEventListener('change',render));
 $('fBusca').addEventListener('input',render);
-$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){dados=dados.filter(d=>d.id!=b.dataset.id);opts();render();}});
+let editId=null;
+function iniciarEdicao(i){const d=dados.find(x=>x.id==i);if(!d)return;editId=i;
+  $('nData').value=d.data;$('nDesc').value=d.desc;$('nCat').value=d.cat;$('nTipo').value=d.tipo;$('nVal').value=d.valor;
+  $('fTitulo').textContent='Editar lançamento';$('bSalvar').textContent='Salvar alterações';$('bCancel').hidden=false;
+  $('form').scrollIntoView({behavior:'smooth',block:'center'});$('nDesc').focus();}
+function fimEdicao(){editId=null;$('form').reset();$('nData').value=hoje();
+  $('fTitulo').textContent='Novo lançamento';$('bSalvar').textContent='Adicionar';$('bCancel').hidden=true;}
+$('bCancel').onclick=()=>{fimEdicao();msg('Edição cancelada.');};
+$('tb').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]'),x=e.target.closest('[data-del]');
+  if(ed)iniciarEdicao(ed.dataset.edit);
+  if(x&&confirm('Excluir este lançamento?')){dados=dados.filter(d=>d.id!=x.dataset.del);if(editId==x.dataset.del)fimEdicao();salvar();opts();render();msg('Lançamento excluído.');}
+});
 $('form').addEventListener('submit',e=>{e.preventDefault();
-  dados.push(T($('nData').value,$('nDesc').value.trim(),$('nCat').value,$('nTipo').value,parseFloat($('nVal').value)));
-  $('nDesc').value='';$('nVal').value='';opts();render();});
+  const reg={data:$('nData').value,desc:$('nDesc').value.trim(),cat:$('nCat').value,tipo:$('nTipo').value,valor:parseFloat($('nVal').value)};
+  if(editId!==null){const d=dados.find(x=>x.id==editId);if(d)Object.assign(d,reg);msg('Lançamento atualizado.');}
+  else{dados.push({id:++id,...reg});msg('Lançamento adicionado.');}
+  fimEdicao();salvar();opts();render();});
+$('bLimpar').onclick=()=>{if(confirm('Apagar todos os lançamentos? Exporte um CSV antes se quiser guardar uma cópia.')){dados=[];fimEdicao();salvar();opts();render();msg('Todos os lançamentos foram apagados.');}};
+
+/* CSV */
+const csvEsc=s=>{s=String(s);return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+$('bExp').onclick=()=>{
+  const l=['data;descricao;categoria;tipo;valor',...dados.map(d=>[d.data,csvEsc(d.desc),d.cat,d.tipo,String(d.valor).replace('.',',')].join(';'))];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+l.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='lancamentos.csv';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);msg(dados.length+' lançamento(s) exportado(s).');};
+function parseCSV(t,sep){const r=[];let row=[],c='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++;}else q=false;}else c+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===sep){row.push(c);c='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(c);r.push(row);row=[];c='';}
+    else c+=ch;}
+  if(c||row.length){row.push(c);r.push(row);}
+  return r.filter(x=>x.some(v=>v.trim()));}
+function importar(txt){
+  txt=txt.replace(/^\ufeff/,'');
+  const first=txt.split(/\r?\n/)[0]||'';
+  const sep=(first.match(/;/g)||[]).length>=(first.match(/,/g)||[]).length?';':',';
+  const rows=parseCSV(txt,sep);
+  if(rows.length&&/data/i.test(rows[0][0]))rows.shift();
+  let ok=0,ign=0;
+  rows.forEach(r=>{
+    let [dt,desc,cat,tipo,val]=r.map(x=>x.trim());
+    const m=(dt||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(m)dt=m[3]+'-'+m[2]+'-'+m[1];
+    tipo=(tipo||'').toLowerCase();
+    let v=(val||'').replace(/[R$\s]/g,'');
+    v=parseFloat(v.includes(',')?v.replace(/\./g,'').replace(',','.'):v);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(dt||'')||isNaN(Date.parse(dt))||!desc||!['receita','despesa'].includes(tipo)||!(v>0)){ign++;return;}
+    dados.push({id:++id,data:dt,desc,cat:CATS.includes(cat)?cat:'Outros',tipo,valor:v});ok++;});
+  salvar();opts();render();
+  msg(ok+' lançamento(s) importado(s)'+(ign?', '+ign+' linha(s) ignorada(s)':'')+'.');}
+$('bImp').onclick=()=>$('arq').click();
+$('arq').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();r.onload=()=>importar(String(r.result));r.readAsText(f,'utf-8');e.target.value='';});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
 opts();render();
 </script>
