@@ -88,7 +88,7 @@ brl(1234.5) // "R$ 1.234,50"
 
 ## Como publicar no GitHub Pages
 
-1. Envie o arquivo para o repositório com o nome `index.html`.
+1. Envie o arquivo para o repositório com o nome `dashboard-financeiro.html`.
 2. Vá em **Settings → Pages**.
 3. Em **Branch**, escolha `main` e a pasta `/ (root)`, e clique em **Save**.
 4. Aguarde alguns minutos e acesse o endereço indicado pelo GitHub.
