@@ -82,7 +82,7 @@ brl(1234.5) // "R$ 1.234,50"
 ## Como rodar localmente
 
 1. Baixe ou clone o repositório.
-2. Abra o arquivo `index.html` no navegador.
+2. Abra o arquivo `dashboard-financeiro.html` no navegador.
 
 É preciso conexão com a internet para carregar o Chart.js e as fontes.
 
